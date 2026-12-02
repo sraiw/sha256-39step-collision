@@ -1,0 +1,3 @@
+7 20 0601dcd4 6cc4b51b 95fbf7ef 62c9d7d6 6ec9d7fa -57.11
+7 20 0601dcd4 6cbd451b 94ffffef 32ee47d6 7eeec7fa -57.11
+7 20 0601dcd4 7cbd351b 9cfff7ef 22ee57d6 fdefabea -57.11

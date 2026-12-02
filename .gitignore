@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.env
+.env.*
+*.o
+*.out
+main.aux
+main.log
+main.out
+main.pdf
+main.xdv

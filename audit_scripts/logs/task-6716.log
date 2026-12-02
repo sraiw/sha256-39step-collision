@@ -1,0 +1,32 @@
+/tmp/exp_r39_10b_128b_csr_m1max.c:219:58: warning: unsequenced modification and access to 'rs' [-Wunsequenced]
+        u32 u = (i==0)?0u:((i==1)?0xFFFFFFFFu:(u32)((((rs+=0x9e3779b97f4a7c15ULL)^(rs>>30))*0xbf58476d1ce4e5b9ULL)>>32));
+                                                         ^                         ~~
+/tmp/exp_r39_10b_128b_csr_m1max.c:439:9: warning: variable 's' set but not used [-Wunused-but-set-variable]
+    u32 s=0; for (int t=0; t<nt; t++) { pthread_join(th[t],NULL); s^=ca[t].sink; }
+        ^
+2 warnings generated.
+[CSR-128B] Built in 53.19s | Persistent RSS = 18.133 GiB | sum_K=4294967296 max_K=14 max_qsum=131 (<=255) | 1,000,002/1,000,002 PASS!
+
+[CAL] Scalar SHA-39 (unrolled) (10 thr):  12.83 ns/comp ( 77.94 M/s)
+[CAL] ARMv8 HW SHA256-39       (10 thr):   1.81 ns/comp (552.49 M/s)
+
+[CSR-128B FULL-ROOT B=64 (scalar CV)] (4.99 ns/a0 | 200.23 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.389 (-1.3611b) => TOTAL = 2^94.24 (99% LCB 2^94.44)
+  vs ARMv8 HW SHA : c_eff=2.759 (+1.4643b) => TOTAL = 2^97.07 (99% LCB 2^97.26)
+  Live r=0..17 hits: 525 verified 525/525 (fail=0)
+
+[CSR-128B FULL-ROOT B=64 (HW SHA CV)] (4.81 ns/a0 | 207.72 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.375 (-1.4141b) => TOTAL = 2^94.19 (99% LCB 2^94.38)
+  vs ARMv8 HW SHA : c_eff=2.660 (+1.4113b) => TOTAL = 2^97.01 (99% LCB 2^97.21)
+  Live r=0..17 hits: 525 verified 525/525 (fail=0)
+
+[CSR-128B BERNOULLI B=1  (scalar CV)] (17.31 ns/a0 | 57.76 M a0/s)
+  vs SCALAR SHA-39: c_eff=1.350 (+0.4324b) => TOTAL = 2^97.34 (99% LCB 2^97.55)
+  vs ARMv8 HW SHA : c_eff=9.566 (+3.2579b) => TOTAL = 2^100.17 (99% LCB 2^100.37)
+  Live r=0..17 hits: 98 verified 98/98 (fail=0)
+
+[CSR-128B BERNOULLI B=1  (HW SHA CV)] (6.54 ns/a0 | 152.84 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.510 (-0.9715b) => TOTAL = 2^95.94 (99% LCB 2^96.14)
+  vs ARMv8 HW SHA : c_eff=3.615 (+1.8540b) => TOTAL = 2^98.76 (99% LCB 2^98.97)
+  Live r=0..17 hits: 98 verified 98/98 (fail=0)
+

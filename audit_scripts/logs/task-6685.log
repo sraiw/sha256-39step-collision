@@ -1,0 +1,41 @@
+[CSR] 18.25 GiB built in 45.86s | sum_K=4294967296 max_K=14 | |Im(Q0)|/2^32 = 0.6336727 (sq=0.4015411 = 2^-1.3164)
+
+[SMC-BERNOULLI] 8-seed EXACT weighted verification (2383 real 39-step collisions reconstructed back to CV & CSR!):
+  1-root  A_ber  (B=1,  s_max=1): E[1/(K1*K2) | Coll] = 0.405677 (theory 0.401541) => 1ST-COLL = 2^96.8638 (LCB 2^97.1249)
+  1-hit   A_1hit (B=1,  s_max=1): E[1/m0      | Coll] = 1.000000 (m0>1: 0/2383)  => 1ST-COLL = 2^95.5644
+  1-hit   A_1hit (B=64, s_max=1): E[1/M64     | Coll] = 1.000000 (M64>1: 0/2383) => 1ST-COLL = 2^95.5644 (LCB 2^95.8050)!!
+  STANDARD full-root (expected) : p_tail=2^-74.2776 (LCB 2^-74.5182) => OUTER-a0 = 2^95.5644 (LCB 2^95.8050)
+
+[CAL] Scalar SHA-39 (unrolled) (10 thr):  12.85 ns/comp ( 77.81 M/s, sink=00000000)
+[CAL] ARMv8 HW SHA256-39       (10 thr):   1.78 ns/comp (562.85 M/s, sink=00000000)
+
+[BERNOULLI B=1 (16-CV pref, scalar CV) [EXACT 1ST-COLL!]] (10 thr, 320000000 a0 in 5.62s => 17.56 ns/a0 | 56.94 M a0/s)
+  vs SCALAR SHA-39: c_eff=1.367 (+0.4507b) => TOTAL = 2^97.31 (99% LCB 2^97.58)
+  vs ARMv8 HW SHA : c_eff=9.885 (+3.3053b) => TOTAL = 2^100.17 (99% LCB 2^100.43)
+  Live r=0..17 hits: 49 (exp 50.22), verified 49/49 (fail=0)
+
+[BERNOULLI B=1 (16-CV pref, HW SHA CV) [EXACT 1ST-COLL!]] (10 thr, 320000000 a0 in 2.14s => 6.70 ns/a0 | 149.26 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.521 (-0.9398b) => TOTAL = 2^95.92 (99% LCB 2^96.19)
+  vs ARMv8 HW SHA : c_eff=3.771 (+1.9149b) => TOTAL = 2^98.78 (99% LCB 2^99.04)
+  Live r=0..17 hits: 42 (exp 50.22), verified 42/42 (fail=0)
+
+[EXPECTED B=16 FULL-ROOT (scalar CV)] (10 thr, 640000000 a0 in 4.24s => 6.63 ns/a0 | 150.90 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.516 (-0.9555b) => TOTAL = 2^94.61 (99% LCB 2^94.85)
+  vs ARMv8 HW SHA : c_eff=3.730 (+1.8992b) => TOTAL = 2^97.46 (99% LCB 2^97.70)
+  Live r=0..17 hits: 256 (exp 250.15), verified 256/256 (fail=0)
+
+[EXPECTED B=32 FULL-ROOT (scalar CV)] (10 thr, 640000000 a0 in 3.42s => 5.34 ns/a0 | 187.40 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.415 (-1.2680b) => TOTAL = 2^94.30 (99% LCB 2^94.54)
+  vs ARMv8 HW SHA : c_eff=3.003 (+1.5866b) => TOTAL = 2^97.15 (99% LCB 2^97.39)
+  Live r=0..17 hits: 269 (exp 250.15), verified 269/269 (fail=0)
+
+[EXPECTED B=64 FULL-ROOT (scalar CV)] (10 thr, 640000000 a0 in 3.36s => 5.25 ns/a0 | 190.42 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.409 (-1.2911b) => TOTAL = 2^94.27 (99% LCB 2^94.51)
+  vs ARMv8 HW SHA : c_eff=2.956 (+1.5635b) => TOTAL = 2^97.13 (99% LCB 2^97.37)
+  Live r=0..17 hits: 255 (exp 250.15), verified 255/255 (fail=0)
+
+[EXPECTED B=64 FULL-ROOT (HW SHA CV)] (10 thr, 640000000 a0 in 3.27s => 5.11 ns/a0 | 195.74 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.398 (-1.3308b) => TOTAL = 2^94.23 (99% LCB 2^94.47)
+  vs ARMv8 HW SHA : c_eff=2.875 (+1.5238b) => TOTAL = 2^97.09 (99% LCB 2^97.33)
+  Live r=0..17 hits: 230 (exp 250.15), verified 230/230 (fail=0)
+

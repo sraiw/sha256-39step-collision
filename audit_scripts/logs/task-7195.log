@@ -1,0 +1,36 @@
+exp_r39_23f_m1_flat32g_m1max.c                  0%    0     0.0KB/s   --:-- ETAexp_r39_23f_m1_flat32g_m1max.c                100%   37KB   1.6MB/s   00:00    
+Pages free:                                  3187979.
+Pages occupied by compressor:                  62009.
+========================================================================================================================
+  EXP R39-23f: MONSTER #1 32.000 GiB PURE ZERO-OVERFLOW (S1 1-Way [19,22] + S2 1/2/4/16-Way FLAT, 0 SPILL!)
+========================================================================================================================
+[CAL] 10-core M1 Max unthrottled: Scalar=12.94 ns/comp (77.26 M/s) | ARMv8 HW=1.49 ns/comp (669.27 M/s) [sink=5e5cf0a6]
+[BUILD] S1 1-Way [19,22,9,20,21]+14+17: 16.000 GiB in 11.44s | kept=2721603627 (63.3673%)
+
+[BUILD] S2  1-Way [3,29,30,31] FLAT   : 16.000 GiB in 10.21s | kept=2721603627 (63.3673%) | 1M self-test PASS! | TOTAL = 32.000 GiB
+  32G S2- 1W k=5 1.5L (B=512 sc)     |  5.05 ns ( 198.0 M/s) | ABS 2^89.58 | SC 2^88.22 (LCB 2^88.40) | HW 2^91.33 (LCB 2^91.52) | hits=1354/1354 (exp=1338 r=1.012) fail=0
+  32G S2- 1W k=6 1.5L (B=512 sc)     |  7.50 ns ( 133.4 M/s) | ABS 2^88.99 | SC 2^88.20 (LCB 2^88.38) | HW 2^91.32 (LCB 2^91.50) | hits=2060/2060 (exp=2009 r=1.025) fail=0
+  32G S2- 1W k=6 1.5L (B=512 HW)     |  7.51 ns ( 133.2 M/s) | ABS 2^88.99 | SC 2^88.20 (LCB 2^88.39) | HW 2^91.32 (LCB 2^91.50) | hits=1979/1979 (exp=2009 r=0.985) fail=0
+  32G S2- 1W k=7 1.5L (B=256 sc)     | 11.02 ns (  90.7 M/s) | ABS 2^88.41 | SC 2^88.18 (LCB 2^88.36) | HW 2^91.29 (LCB 2^91.47) | hits=2248/2248 (exp=2257 r=0.996) fail=0
+
+[BUILD] S2  2-Way [3,29,30,31] FLAT   : 16.000 GiB in 18.04s | kept=3133594699 (72.9597%) | 1M self-test PASS! | TOTAL = 32.000 GiB
+  32G S2- 2W k=5 1.5L (B=512 sc)     |  5.66 ns ( 176.6 M/s) | ABS 2^89.37 | SC 2^88.18 (LCB 2^88.36) | HW 2^91.30 (LCB 2^91.48) | hits=1654/1654 (exp=1541 r=1.073) fail=0
+  32G S2- 2W k=6 1.5L (B=512 sc)     |  7.98 ns ( 125.4 M/s) | ABS 2^88.79 | SC 2^88.09 (LCB 2^88.27) | HW 2^91.20 (LCB 2^91.39) | hits=2323/2323 (exp=2313 r=1.004) fail=0
+  32G S2- 2W k=6 1.5L (B=512 HW)     |  7.87 ns ( 127.0 M/s) | ABS 2^88.79 | SC 2^88.07 (LCB 2^88.25) | HW 2^91.18 (LCB 2^91.37) | hits=2315/2315 (exp=2313 r=1.001) fail=0
+  32G S2- 2W k=7 1.5L (B=256 sc)     | 11.91 ns (  84.0 M/s) | ABS 2^88.20 | SC 2^88.08 (LCB 2^88.27) | HW 2^91.20 (LCB 2^91.38) | hits=2509/2509 (exp=2599 r=0.965) fail=0
+
+[BUILD] S2  4-Way [3,29,30,31] FLAT   : 16.000 GiB in 19.51s | kept=3461882402 (80.6032%) | 1M self-test PASS! | TOTAL = 32.000 GiB
+  32G S2- 4W k=5 1.5L (B=512 sc)     |  6.31 ns ( 158.4 M/s) | ABS 2^89.23 | SC 2^88.19 (LCB 2^88.38) | HW 2^91.31 (LCB 2^91.49) | hits=1738/1738 (exp=1703 r=1.021) fail=0
+  32G S2- 4W k=6 1.5L (B=512 sc)     |  8.76 ns ( 114.2 M/s) | ABS 2^88.64 | SC 2^88.08 (LCB 2^88.26) | HW 2^91.19 (LCB 2^91.38) | hits=2580/2580 (exp=2555 r=1.010) fail=0
+  32G S2- 4W k=6 1.5L (B=512 HW)     |  8.60 ns ( 116.2 M/s) | ABS 2^88.64 | SC 2^88.05 (LCB 2^88.24) | HW 2^91.17 (LCB 2^91.35) | hits=2757/2757 (exp=2555 r=1.079) fail=0
+  32G S2- 4W k=7 1.5L (B=256 sc)     | 13.89 ns (  72.0 M/s) | ABS 2^88.06 | SC 2^88.16 (LCB 2^88.34) | HW 2^91.28 (LCB 2^91.46) | hits=2779/2779 (exp=2872 r=0.968) fail=0
+
+[BUILD] S2 16-Way [3,29,30,31] FLAT   : 16.000 GiB in 25.34s | kept=3885952302 (90.4769%) | 1M self-test PASS! | TOTAL = 32.000 GiB
+  32G S2-16W k=5 1.5L (B=512 sc)     |  8.08 ns ( 123.7 M/s) | ABS 2^89.06 | SC 2^88.38 (LCB 2^88.57) | HW 2^91.50 (LCB 2^91.68) | hits=1819/1819 (exp=1911 r=0.952) fail=0
+  32G S2-16W k=6 1.5L (B=512 sc)     | 13.04 ns (  76.7 M/s) | ABS 2^88.48 | SC 2^88.49 (LCB 2^88.67) | HW 2^91.60 (LCB 2^91.78) | hits=2852/2852 (exp=2868 r=0.994) fail=0
+  32G S2-16W k=6 1.5L (B=512 HW)     | 12.55 ns (  79.7 M/s) | ABS 2^88.48 | SC 2^88.43 (LCB 2^88.61) | HW 2^91.55 (LCB 2^91.73) | hits=2886/2886 (exp=2868 r=1.006) fail=0
+  32G S2-16W k=7 1.5L (B=256 sc)     | 16.43 ns (  60.9 M/s) | ABS 2^87.89 | SC 2^88.24 (LCB 2^88.42) | HW 2^91.35 (LCB 2^91.53) | hits=3131/3131 (exp=3223 r=0.971) fail=0
+
+[23f] ALL 32.000 GiB PURE ZERO-OVERFLOW MODES COMPLETE — ZERO FAILURES!
+Pages free:                                  3188003.
+Pages occupied by compressor:                  61928.

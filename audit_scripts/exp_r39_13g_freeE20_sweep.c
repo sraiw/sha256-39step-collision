@@ -1,0 +1,363 @@
+/*
+ * exp_r39_13g_freeE20_sweep.c — Exhaustive F12/F11 C Sweeper for FreeE18..20 Bases (EXACT V2 Tail!)
+ * Reads 8-word (or 10-word) hex lines: E20 E19 E18 E17 E16 E15 E14 E13 [E12 E11]
+ * Verifies exact V2 tail invariance (E20_0^E20_1==x20_V2, dCH18==dCH18_V2, dE18==0, A[17..21]=V2, E[21]=V2)
+ * and exhaustively sweeps ALL (E12, E11) in F12 (2.48M) x F11 (201K) to maximize exact |T|!
+ */
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <time.h>
+#include <pthread.h>
+
+typedef uint32_t u32;
+typedef uint64_t u64;
+
+static const u32 K[18] = {
+ 0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+ 0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+ 0xe49b69c1u,0xefbe4786u
+};
+static inline u32 ror(u32 x, int n) { return (x >> n) | (x << (32 - n)); }
+static inline u32 S0(u32 x) { return ror(x, 2) ^ ror(x, 13) ^ ror(x, 22); }
+static inline u32 S1(u32 x) { return ror(x, 6) ^ ror(x, 11) ^ ror(x, 25); }
+static inline u32 s0(u32 x) { return ror(x, 7) ^ ror(x, 18) ^ (x >> 3); }
+static inline u32 s1(u32 x) { return ror(x, 17) ^ ror(x, 19) ^ (x >> 10); }
+static inline u32 CH(u32 e, u32 f, u32 g) { return (e & f) ^ (~e & g); }
+static inline u32 MJ(u32 a, u32 b, u32 c) { return (a & b) ^ (a & c) ^ (b & c); }
+
+static double now_sec(void) {
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + 1e-9 * (double)ts.tv_nsec;
+}
+
+static u32 Av0[22], Av1[22], Ev0[22], Ev1[22], Wv0[18], Wv1[18];
+static u32 dA_mod[22], dE_mod[22], dW_mod[18];
+static u32 ds0_11, ds0_12, ds0_16, ds1_16, ds0_17, ds1_17, d9_base, req_dS1_12, dch18_v2, x20_v2;
+
+static void init_v2(void) {
+    const u32 CV[8]={0xaa79ff87u,0x65c5bb49u,0xd0a84bfdu,0x90ccc398u,0xfac64fb6u,0x4ff7998au,0xb1af5ec5u,0xaa1ed4d5u};
+    const u32 MX[16]={0x8334d670u,0x3813877eu,0xf19d46d5u,0x77556fc4u,0x902f98c7u,0x0500282cu,0xa4235533u,0x9100e365u,
+                      0xa76f5fe2u,0x5eb3226du,0xdd603088u,0x00a467b3u,0xa95af91eu,0xb06304adu,0x43660038u,0xd80d950fu};
+    const u32 DL[16]={0,0,0,0,0,0,0,0, 0x40000000u,0xf7801000u,0xc0000000u,0x0601dcd4u,0xffefe800u,0,0,0};
+    u32 W0[18], W1[18];
+    for (int i=0; i<16; i++) { W0[i]=MX[i]; W1[i]=MX[i]+DL[i]; }
+    for (int i=16; i<18; i++) { W0[i]=s1(W0[i-2])+W0[i-7]+s0(W0[i-15])+W0[i-16]; W1[i]=s1(W1[i-2])+W1[i-7]+s0(W1[i-15])+W1[i-16]; }
+    for (int j=0; j<4; j++) { Av0[3-j]=Av1[3-j]=CV[j]; Ev0[3-j]=Ev1[3-j]=CV[4+j]; }
+    for (int r=0; r<18; r++) {
+        int i=r+4;
+        u32 e0=Av0[i-4]+Ev0[i-4]+S1(Ev0[i-1])+CH(Ev0[i-1],Ev0[i-2],Ev0[i-3])+K[r]+W0[r];
+        Av0[i]=e0-Av0[i-4]+S0(Av0[i-1])+MJ(Av0[i-1],Av0[i-2],Av0[i-3]); Ev0[i]=e0;
+        u32 e1=Av1[i-4]+Ev1[i-4]+S1(Ev1[i-1])+CH(Ev1[i-1],Ev1[i-2],Ev1[i-3])+K[r]+W1[r];
+        Av1[i]=e1-Av1[i-4]+S0(Av1[i-1])+MJ(Av1[i-1],Av1[i-2],Av1[i-3]); Ev1[i]=e1;
+        Wv0[r]=W0[r]; Wv1[r]=W1[r]; dW_mod[r]=W1[r]-W0[r];
+    }
+    for (int i=0; i<22; i++) { dA_mod[i]=Av1[i]-Av0[i]; dE_mod[i]=Ev1[i]-Ev0[i]; }
+    ds0_11=s0(Wv1[11])-s0(Wv0[11]); ds0_12=s0(Wv1[12])-s0(Wv0[12]);
+    ds0_16=s0(Wv1[16])-s0(Wv0[16]); ds1_16=s1(Wv1[16])-s1(Wv0[16]);
+    ds0_17=s0(Wv1[17])-s0(Wv0[17]); ds1_17=s1(Wv1[17])-s1(Wv0[17]);
+    d9_base=(Ev1[13]-S1(Ev1[12]))-(Ev0[13]-S1(Ev0[12]));
+    req_dS1_12=dE_mod[13]-d9_base;
+    dch18_v2=CH(Ev1[21],Ev1[20],Ev1[19])-CH(Ev0[21],Ev0[20],Ev0[19]);
+    x20_v2=Ev0[20]^Ev1[20];
+}
+
+static u32 *g_F11=NULL, *g_F12=NULL;
+static u64 g_nF11=0, g_nF12=0;
+typedef struct { int tid, nt; u32 *b11, *b12; u64 c11, c12, cap11, cap12; } PreArg;
+static void *pre_thr(void *arg) {
+    PreArg *pa=(PreArg*)arg;
+    u64 lo=((u64)pa->tid*(1ULL<<32))/(u64)pa->nt, hi=((u64)(pa->tid+1)*(1ULL<<32))/(u64)pa->nt;
+    pa->cap11=1<<18; pa->cap12=1<<20;
+    pa->b11=(u32*)malloc(pa->cap11*4); pa->b12=(u32*)malloc(pa->cap12*4); pa->c11=pa->c12=0;
+    const u32 dw11=dW_mod[11], ds11=ds0_11, dw12=dW_mod[12], ds12=ds0_12;
+    for (u64 w=lo; w<hi; w++) {
+        u32 x=(u32)w, sx=s0(x);
+        if ((s0(x+dw11)-sx)==ds11) { if (pa->c11==pa->cap11){pa->cap11*=2; pa->b11=(u32*)realloc(pa->b11,pa->cap11*4);} pa->b11[pa->c11++]=x; }
+        if ((s0(x+dw12)-sx)==ds12) { if (pa->c12==pa->cap12){pa->cap12*=2; pa->b12=(u32*)realloc(pa->b12,pa->cap12*4);} pa->b12[pa->c12++]=x; }
+    }
+    return NULL;
+}
+static void build_F11_F12(int nt) {
+    pthread_t th[32]; PreArg pa[32];
+    for (int t=0; t<nt; t++) { pa[t].tid=t; pa[t].nt=nt; pthread_create(&th[t],NULL,pre_thr,&pa[t]); }
+    for (int t=0; t<nt; t++) { pthread_join(th[t],NULL); g_nF11+=pa[t].c11; g_nF12+=pa[t].c12; }
+    g_F11=(u32*)malloc(g_nF11*4); g_F12=(u32*)malloc(g_nF12*4);
+    u64 p11=0, p12=0;
+    for (int t=0; t<nt; t++) {
+        memcpy(g_F11+p11,pa[t].b11,pa[t].c11*4); p11+=pa[t].c11; free(pa[t].b11);
+        memcpy(g_F12+p12,pa[t].b12,pa[t].c12*4); p12+=pa[t].c12; free(pa[t].b12);
+    }
+}
+
+typedef struct {
+    u32 a8, a7, e12, e11, c6, g10, v, x12;
+    uint8_t reach[33][4];
+    u64 tcnt;
+    u32 hk[65536], hc[65536], hgen[65536], cur_gen;
+} EvalCtx;
+
+static u64 g_cut_tc = 0;
+
+static void dfs_T(EvalCtx *ec, int b, u32 a2, int cc, int bs) {
+    if (b == 32) {
+        u32 w10 = ec->g10 - a2;
+        if ((s0(w10 + 0xC0000000u) - s0(w10)) == 0x087FF000u) ec->tcnt++;
+        return;
+    }
+    int a8b=(ec->a8>>b)&1, a7b=(ec->a7>>b)&1, e12b=(ec->e12>>b)&1, e11b=(ec->e11>>b)&1;
+    int c6b=(ec->c6>>b)&1, vb=(ec->v>>b)&1, x12b=(ec->x12>>b)&1;
+    for (int a2b=0; a2b<2; a2b++) {
+        int sc=a2b+c6b+cc, e10b=sc&1, ncc=sc>>1;
+        if (x12b && e10b!=e11b) continue;
+        int mb=(a8b&a7b)^(a8b&a2b)^(a7b&a2b), chb=e12b?e11b:e10b, diff=mb-chb-bs;
+        if ((diff&1)!=vb) continue;
+        int nbs=diff<0?1:0;
+        if (ec->reach[b+1][ncc*2+nbs]) dfs_T(ec, b+1, a2|((u32)a2b<<b), ncc, nbs);
+    }
+}
+
+static u64 count_v_exact(EvalCtx *ec, u32 v) {
+    u64 dp[33][4]; memset(dp,0,sizeof(dp)); memset(ec->reach,0,sizeof(ec->reach));
+    for (int s=0; s<4; s++) { dp[32][s]=1; ec->reach[32][s]=1; }
+    for (int b=31; b>=0; b--) {
+        int a8b=(ec->a8>>b)&1, a7b=(ec->a7>>b)&1, e12b=(ec->e12>>b)&1, e11b=(ec->e11>>b)&1;
+        int c6b=(ec->c6>>b)&1, vb=(v>>b)&1, x12b=(ec->x12>>b)&1;
+        for (int cc=0; cc<2; cc++) for (int bs=0; bs<2; bs++) {
+            u64 tot=0;
+            for (int a2b=0; a2b<2; a2b++) {
+                int sc=a2b+c6b+cc, e10b=sc&1, ncc=sc>>1;
+                if (x12b && e10b!=e11b) continue;
+                int mb=(a8b&a7b)^(a8b&a2b)^(a7b&a2b), chb=e12b?e11b:e10b, diff=mb-chb-bs;
+                if ((diff&1)!=vb) continue;
+                int nbs=diff<0?1:0; tot+=dp[b+1][ncc*2+nbs];
+            }
+            dp[b][cc*2+bs]=tot; if (tot>0) ec->reach[b][cc*2+bs]=1;
+        }
+    }
+    return dp[0][0];
+}
+
+static void eval_exact_best_T(EvalCtx *ec, u32 a8, u32 a7, u32 e12, u32 e11, u32 c6, u32 g10,
+                              u32 *out_v, u64 *out_vc, u64 *out_tc) {
+    ec->a8=a8; ec->a7=a7; ec->e12=e12; ec->e11=e11; ec->c6=c6; ec->g10=g10;
+    ec->x12 = e12 ^ (e12 + 0x40000000u);
+    ec->cur_gen++;
+    u64 rs = 0x202611270099ULL;
+    u32 top_v[10]={0}, top_c[10]={0};
+    for (int i=0; i<200000; i++) {
+        rs += 0x9e3779b97f4a7c15ULL;
+        u64 z=(rs^(rs>>30))*0xbf58476d1ce4e5b9ULL; z=(z^(z>>27))*0x94d049bb133111ebULL;
+        u32 a2=(u32)(z^(z>>31)), e10=a2+c6;
+        if (((e10^e11)&ec->x12)!=0u) continue;
+        u32 w10=g10-a2;
+        if ((s0(w10+0xC0000000u)-s0(w10))!=0x087FF000u) continue;
+        u32 v=MJ(a8,a7,a2)-CH(e12,e11,e10);
+        u32 h=(v*2654435761u)&65535u;
+        while (ec->hgen[h]==ec->cur_gen && ec->hk[h]!=v) h=(h+1u)&65535u;
+        if (ec->hgen[h]!=ec->cur_gen) { ec->hgen[h]=ec->cur_gen; ec->hk[h]=v; ec->hc[h]=1; }
+        else ec->hc[h]++;
+    }
+    for (int h=0; h<65536; h++) {
+        if (ec->hgen[h]==ec->cur_gen && ec->hc[h]>top_c[9]) {
+            int p=9; while (p>0 && ec->hc[h]>top_c[p-1]) { top_c[p]=top_c[p-1]; top_v[p]=top_v[p-1]; p--; }
+            top_c[p]=ec->hc[h]; top_v[p]=ec->hk[h];
+        }
+    }
+    u32 bv=0; u64 bvc=0, btc=0;
+    u32 min_h = (g_cut_tc > 2000000ULL) ? 60u : ((g_cut_tc > 1000000ULL) ? 30u : 15u);
+    for (int k=0; k<6 && top_c[k]>=min_h; k++) {
+        ec->v=top_v[k];
+        u64 vc=count_v_exact(ec, ec->v);
+        if (vc==0 || vc>512000000ULL) continue;
+        ec->tcnt=0;
+        dfs_T(ec, 0, 0u, 0, 0);
+        if (ec->tcnt>btc) { btc=ec->tcnt; bvc=vc; bv=ec->v; }
+    }
+    *out_v=bv; *out_vc=bvc; *out_tc=btc;
+}
+
+typedef struct { u32 E[10]; } BaseRec; /* E20..E13 in E[0..7] */
+typedef struct {
+    u32 E[10]; /* E20..E11 */
+    u32 A[22], W[18], c6, g10, v_star;
+    int diff, ceff, nceff;
+    u64 vc, tc;
+} CandRec;
+
+static int verify_freeE20(const u32 E20_11[10], u32 *outA, u32 *outW, u32 *outC6, u32 *outG10) {
+    u32 A0[22], A1[22], E0[22], E1[22];
+    for (int i=17; i<22; i++) { A0[i]=Av0[i]; A1[i]=Av1[i]; }
+    E0[21]=Ev0[21]; E1[21]=Ev1[21];
+    for (int k=0; k<10; k++) { int idx=20-k; E0[idx]=E20_11[k]; E1[idx]=E0[idx]+dE_mod[idx]; }
+    if ((E0[12]>>30)&1u) return 0;
+    if ((E0[20]^E1[20]) != x20_v2) return 0;
+    if ((CH(E1[21],E1[20],E1[19])-CH(E0[21],E0[20],E0[19])) != dch18_v2) return 0;
+    for (int idx=20; idx>=11; idx--) {
+        u32 t2_0=S0(A0[idx-1])+MJ(A0[idx-1],A0[idx-2],A0[idx-3]);
+        A0[idx-4]=E0[idx]-A0[idx]+t2_0; A1[idx-4]=A0[idx-4]+dA_mod[idx-4];
+        u32 t2_1=S0(A1[idx-1])+MJ(A1[idx-1],A1[idx-2],A1[idx-3]);
+        if ((E1[idx]+t2_1)!=(A1[idx-4]+A1[idx])) return 0;
+    }
+    if (((E1[13]-S1(E1[12]))-(E0[13]-S1(E0[12])))!=d9_base) return 0;
+    u32 dw10=(E1[14]-S1(E1[13])-CH(E1[13],E1[12],E1[11]))-(E0[14]-S1(E0[13])-CH(E0[13],E0[12],E0[11]));
+    if (dw10!=dW_mod[10]) return 0;
+    u32 W0[18], W1[18];
+    for (int r=11; r<=17; r++) {
+        int i=r+4;
+        W0[r]=E0[i]-A0[i-4]-E0[i-4]-S1(E0[i-1])-CH(E0[i-1],E0[i-2],E0[i-3])-K[r];
+        W1[r]=E1[i]-A1[i-4]-E1[i-4]-S1(E1[i-1])-CH(E1[i-1],E1[i-2],E1[i-3])-K[r];
+        if ((W1[r]-W0[r])!=dW_mod[r]) return 0;
+    }
+    if ((s0(W1[11])-s0(W0[11]))!=ds0_11 || (s0(W1[12])-s0(W0[12]))!=ds0_12) return 0;
+    if ((s0(W1[16])-s0(W0[16]))!=ds0_16 || (s1(W1[16])-s1(W0[16]))!=ds1_16) return 0;
+    if ((s0(W1[17])-s0(W0[17]))!=ds0_17 || (s1(W1[17])-s1(W0[17]))!=ds1_17) return 0;
+    for (int i=7; i<=16; i++) outA[i]=A0[i];
+    for (int r=11; r<=17; r++) outW[r]=W0[r];
+    *outC6=A0[10]-S0(A0[9])-MJ(A0[9],A0[8],A0[7]);
+    *outG10=E0[14]-A0[10]-(*outC6)-S1(E0[13])-CH(E0[13],E0[12],E0[11])-K[10];
+    return 1;
+}
+
+#define MAX_BASES 65536
+#define TOPK 10
+static BaseRec g_bases[MAX_BASES];
+static int g_nbases=0, g_next_base=0;
+static pthread_mutex_t g_mtx = PTHREAD_MUTEX_INITIALIZER;
+static CandRec g_top[TOPK];
+static u64 g_tot_e12=0, g_tot_e11=0, g_tot_ev=0;
+
+static void maybe_record(const CandRec *cr) {
+    pthread_mutex_lock(&g_mtx);
+    if (cr->tc > g_top[TOPK-1].tc) {
+        for (int i=0; i<TOPK; i++) if (g_top[i].tc==cr->tc && memcmp(g_top[i].E, cr->E, 40)==0) { pthread_mutex_unlock(&g_mtx); return; }
+        int nb = (cr->tc > g_top[0].tc);
+        int p = TOPK - 1;
+        while (p > 0 && cr->tc > g_top[p-1].tc) { g_top[p]=g_top[p-1]; p--; }
+        g_top[p] = *cr; g_cut_tc = g_top[TOPK-1].tc;
+        if (nb) {
+            printf("  *** NEW FreeE20 BEST |T| = %llu (2^%.5f, %+.4fb vs 1.50M!) | |v*|=%llu (2^%.3f) d=%d ce=%d | E20..18=%08x %08x %08x v*=%08x ***\n",
+                   (unsigned long long)cr->tc, log2((double)cr->tc), log2((double)cr->tc)-log2(1504512.0),
+                   (unsigned long long)cr->vc, log2((double)cr->vc), cr->diff, cr->ceff, cr->E[0], cr->E[1], cr->E[2], cr->v_star);
+            fflush(stdout);
+        }
+    }
+    pthread_mutex_unlock(&g_mtx);
+}
+
+static void process_base(EvalCtx *ec, const BaseRec *br) {
+    u32 A0[22], A1[22], E0[22], E1[22];
+    for (int i=17; i<22; i++) { A0[i]=Av0[i]; A1[i]=Av1[i]; }
+    E0[21]=Ev0[21]; E1[21]=Ev1[21];
+    for (int k=0; k<8; k++) { int idx=20-k; E0[idx]=br->E[k]; E1[idx]=E0[idx]+dE_mod[idx]; }
+    if ((E0[20]^E1[20]) != x20_v2) return;
+    if ((CH(E1[21],E1[20],E1[19])-CH(E0[21],E0[20],E0[19])) != dch18_v2) return;
+    for (int idx=20; idx>=13; idx--) {
+        u32 t2_0=S0(A0[idx-1])+MJ(A0[idx-1],A0[idx-2],A0[idx-3]);
+        A0[idx-4]=E0[idx]-A0[idx]+t2_0; A1[idx-4]=A0[idx-4]+dA_mod[idx-4];
+        u32 t2_1=S0(A1[idx-1])+MJ(A1[idx-1],A1[idx-2],A1[idx-3]);
+        if ((E1[idx]+t2_1)!=(A1[idx-4]+A1[idx])) return;
+    }
+    for (int r=13; r<=17; r++) {
+        int i=r+4;
+        u32 w0=E0[i]-A0[i-4]-E0[i-4]-S1(E0[i-1])-CH(E0[i-1],E0[i-2],E0[i-3])-K[r];
+        u32 w1=E1[i]-A1[i-4]-E1[i-4]-S1(E1[i-1])-CH(E1[i-1],E1[i-2],E1[i-3])-K[r];
+        if ((w1-w0)!=dW_mod[r]) return;
+        if (r==16 && ((s0(w1)-s0(w0))!=ds0_16 || (s1(w1)-s1(w0))!=ds1_16)) return;
+        if (r==17 && ((s0(w1)-s0(w0))!=ds0_17 || (s1(w1)-s1(w0))!=ds1_17)) return;
+    }
+    u32 C12_0=E0[16]-A0[12]-S1(E0[15])-CH(E0[15],E0[14],E0[13])-K[12];
+    u32 C12_1=E1[16]-A1[12]-S1(E1[15])-CH(E1[15],E1[14],E1[13])-K[12];
+    if ((C12_1-C12_0-dE_mod[12])!=dW_mod[12]) return;
+
+    u32 req_dch11=dE_mod[15]-(S1(E1[14])-S1(E0[14]))-dW_mod[11];
+    u32 req_dch10=(E1[14]-S1(E1[13]))-(E0[14]-S1(E0[13]))-dW_mod[10];
+    u32 t2_12_0=S0(A0[11])+MJ(A0[11],A0[10],A0[9]), t2_12_1=S0(A1[11])+MJ(A1[11],A1[10],A1[9]);
+    u32 a9=A0[9],a10=A0[10],a11=A0[11],a12=A0[12],a12_1=A1[12];
+    u32 a10_m_s0a9=a10-S0(a9), s0_a10=S0(a10);
+    u32 c11_base=E0[15]-a11-S1(E0[14])-K[11], g10_base=E0[14]-a10-S1(E0[13])-K[10];
+    u32 e14_0=E0[14], e14_1=E1[14], e13_0=E0[13], e13_1=E1[13];
+    u64 le12=0, le11=0, lev=0;
+
+    for (u64 i12=0; i12<g_nF12; i12++) {
+        u32 e12=C12_0-g_F12[i12];
+        if ((e12>>30)&1u) continue;
+        u32 e12_1=e12+0x40000000u;
+        if ((S1(e12_1)-S1(e12))!=req_dS1_12) continue;
+        if ((CH(e14_1,e13_1,e12_1)-CH(e14_0,e13_0,e12))!=req_dch11) continue;
+        u32 a8_0=e12-a12+t2_12_0;
+        if ((e12_1+t2_12_1)!=(a8_0+a12_1)) continue;
+        le12++;
+        u32 C11=c11_base-CH(e14_0,e13_0,e12), a7_base=s0_a10+MJ(a10,a9,a8_0)-a11;
+        u32 ne12=~e12, ne12_eff=ne12|(ne12>>1);
+        for (u64 i11=0; i11<g_nF11; i11++) {
+            u32 e11=C11-g_F11[i11];
+            if ((CH(e13_1,e12_1,e11)-CH(e13_0,e12,e11))!=req_dch10) continue;
+            le11++;
+            u32 a7=e11+a7_base, c6=a10_m_s0a9-MJ(a9,a8_0,a7), nc6=0u-c6;
+            int diff=__builtin_popcount((a8_0^a7)^ne12);
+            int ceff=__builtin_popcount((c6&0x7FFFFFFFu)&ne12_eff);
+            int nceff=__builtin_popcount((nc6&0x7FFFFFFFu)&ne12_eff);
+            int meff=ceff<nceff?ceff:nceff;
+            if (diff<=6 || diff+meff<=14) {
+                lev++;
+                u32 g10=g10_base-c6-CH(e13_0,e12,e11);
+                u32 bv=0; u64 vc=0, tc=0;
+                eval_exact_best_T(ec, a8_0, a7, e12, e11, c6, g10, &bv, &vc, &tc);
+                if (tc > g_top[TOPK-1].tc) {
+                    CandRec cr; memset(&cr,0,sizeof(cr));
+                    for (int k=0; k<8; k++) cr.E[k]=br->E[k];
+                    cr.E[8]=e12; cr.E[9]=e11;
+                    if (!verify_freeE20(cr.E, cr.A, cr.W, &cr.c6, &cr.g10)) { fprintf(stderr,"FATAL verify!\n"); exit(1); }
+                    cr.v_star=bv; cr.diff=diff; cr.ceff=ceff; cr.nceff=nceff; cr.vc=vc; cr.tc=tc;
+                    maybe_record(&cr);
+                }
+            }
+        }
+    }
+    pthread_mutex_lock(&g_mtx); g_tot_e12+=le12; g_tot_e11+=le11; g_tot_ev+=lev; pthread_mutex_unlock(&g_mtx);
+}
+
+static void *wthr(void *arg) {
+    (void)arg; EvalCtx *ec=(EvalCtx*)calloc(1,sizeof(EvalCtx));
+    for (;;) {
+        pthread_mutex_lock(&g_mtx); int idx=g_next_base++; pthread_mutex_unlock(&g_mtx);
+        if (idx>=g_nbases) break;
+        process_base(ec, &g_bases[idx]);
+    }
+    free(ec); return NULL;
+}
+
+int main(int argc, char **argv) {
+    if (argc<2) { fprintf(stderr,"Usage: %s <freeE20_bases.txt> [nt]\n",argv[0]); return 1; }
+    init_v2();
+    int nt=(argc>=3)?atoi(argv[2]):8;
+    FILE *f=fopen(argv[1],"r"); if (!f) { perror("fopen"); return 1; }
+    char line[256];
+    while (fgets(line,sizeof(line),f) && g_nbases<MAX_BASES) {
+        u32 e[8];
+        if (sscanf(line,"%x %x %x %x %x %x %x %x",&e[0],&e[1],&e[2],&e[3],&e[4],&e[5],&e[6],&e[7])==8) {
+            BaseRec br; memcpy(br.E, e, 32); g_bases[g_nbases++]=br;
+        }
+    }
+    fclose(f);
+    printf("=== FreeE18..20 EXHAUSTIVE F12/F11 SWEEP: %d bases on %d threads ===\n", g_nbases, nt);
+    build_F11_F12(nt);
+    double t0=now_sec();
+    pthread_t th[32];
+    for (int t=0; t<nt; t++) pthread_create(&th[t],NULL,wthr,NULL);
+    for (int t=0; t<nt; t++) pthread_join(th[t],NULL);
+    printf("\n=== FreeE20 SWEEP DONE in %.2fs | %llu E12 | %llu (E12,E11) | %llu evals ===\n",
+           now_sec()-t0,(unsigned long long)g_tot_e12,(unsigned long long)g_tot_e11,(unsigned long long)g_tot_ev);
+    for (int i=0; i<TOPK && g_top[i].tc>0; i++) {
+        CandRec *c=&g_top[i];
+        printf("#%2d | |T|=%8llu (2^%.5f, %+.4fb vs 1.50M) | |v*|=%9llu (2^%.3f) d=%d ce=%d | E20..11: %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x | v*=%08x\n",
+               i+1,(unsigned long long)c->tc,log2((double)c->tc),log2((double)c->tc)-log2(1504512.0),
+               (unsigned long long)c->vc,log2((double)c->vc),c->diff,c->ceff,
+               c->E[0],c->E[1],c->E[2],c->E[3],c->E[4],c->E[5],c->E[6],c->E[7],c->E[8],c->E[9],c->v_star);
+    }
+    free(g_F11); free(g_F12);
+    return 0;
+}

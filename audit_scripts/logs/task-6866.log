@@ -1,0 +1,35 @@
+[INLINE-1 CSR] Built in 40.99s | Persistent RSS = 25.554 GiB (blks=19.692 + ovf=5.861) | ovf=36.63% | max_half=27 | 1,000,002/1,000,002 PASS!
+
+[CAL] Scalar SHA-39 (unrolled) (10 thr, dyn):  12.74 ns/comp ( 78.47 M/s) [sink=660e010a]
+[CAL] ARMv8 HW SHA256-39       (10 thr, dyn):   1.62 ns/comp (616.40 M/s) [sink=2dc13c65]
+
+[INLINE-1 FULL-ROOT B=64  (scalar CV)] (5.11 ns/a0 | 195.79 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.401 (-1.3191b) => TOTAL = 2^94.28 (99% LCB 2^94.48)
+  vs ARMv8 HW SHA : c_eff=3.148 (+1.6546b) => TOTAL = 2^97.26 (99% LCB 2^97.45)
+  Live r=0..17 hits: 509 verified 509/509 (fail=0)
+
+[INLINE-1 FULL-ROOT B=256 (scalar CV)] (4.92 ns/a0 | 203.22 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.386 (-1.3729b) => TOTAL = 2^94.23 (99% LCB 2^94.43)
+  vs ARMv8 HW SHA : c_eff=3.033 (+1.6008b) => TOTAL = 2^97.20 (99% LCB 2^97.40)
+  Live r=0..17 hits: 503 verified 503/503 (fail=0)
+
+[INLINE-1 FULL-ROOT B=256 (HW SHA CV)] (4.89 ns/a0 | 204.56 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.384 (-1.3823b) => TOTAL = 2^94.22 (99% LCB 2^94.42)
+  vs ARMv8 HW SHA : c_eff=3.013 (+1.5914b) => TOTAL = 2^97.19 (99% LCB 2^97.39)
+  Live r=0..17 hits: 465 verified 465/465 (fail=0)
+
+[INLINE-1 A_1hit    B=256 (scalar CV)] (4.91 ns/a0 | 203.48 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.386 (-1.3747b) => TOTAL = 2^94.23 (99% LCB 2^94.42)
+  vs ARMv8 HW SHA : c_eff=3.029 (+1.5990b) => TOTAL = 2^97.20 (99% LCB 2^97.40)
+  Live r=0..17 hits: 519 verified 519/519 (fail=0)
+
+[INLINE-1 BERNOULLI B=1   (scalar CV)] (20.36 ns/a0 | 49.12 M a0/s)
+  vs SCALAR SHA-39: c_eff=1.597 (+0.6757b) => TOTAL = 2^97.59 (99% LCB 2^97.79)
+  vs ARMv8 HW SHA : c_eff=12.548 (+3.6494b) => TOTAL = 2^100.56 (99% LCB 2^100.76)
+  Live r=0..17 hits: 102 verified 102/102 (fail=0)
+
+[INLINE-1 BERNOULLI B=1   (HW SHA CV)] (7.36 ns/a0 | 135.94 M a0/s)
+  vs SCALAR SHA-39: c_eff=0.577 (-0.7928b) => TOTAL = 2^96.12 (99% LCB 2^96.32)
+  vs ARMv8 HW SHA : c_eff=4.534 (+2.1809b) => TOTAL = 2^99.09 (99% LCB 2^99.30)
+  Live r=0..17 hits: 95 verified 95/95 (fail=0)
+

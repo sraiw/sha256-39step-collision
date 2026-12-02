@@ -1,0 +1,5 @@
+WIN V3 L0(V2)<->19l#12 (+4.71b) | b31=False | stage2=diff_only | smc=-56.82 | dA16=5e814458 xA16=6683bc78 dE16=9e814578 xE16=bf9fca88 dA17=783bfaa5 xA17=99c4febd dE17=584897f6 xE17=67c8a816
+WIN b31 P1<->best#0 (+3.91b) | b31=True | stage2=diff_only | smc=-57.62 | dA16=6e167c40 xA16=feff9c40 dE16=ee127e40 xE16=361686c0 dA17=a9691625 xA17=7769ea3f dE17=179f50d4 xE17=68e1575c
+WIN b31 P0<->best#0 (+3.91b) | b31=True | stage2=diff_only | smc=-57.62 | dA16=4ef18e32 xA16=d3318ffe dE16=feed8c72 xE16=0115f4f2 dA17=9a6a1645 xA17=bdaff7c7 dE17=26a230c4 xE17=5ea6cfcc
+WIN b31 P1<->best#1 (+3.79b) | b31=True | stage2=diff_only | smc=-57.74 | dA16=d0101efe xA16=71f3e106 dE16=ff0fff3e xE16=0117ffc2 dA17=e4658a9b xA17=6cab9dbf dE17=3c9e2e74 xE17=7cee567c
+WIN b31 P1<->[w0] (+0.91b) | b31=True | stage2=diff_only | smc=-60.62 | dA16=bebefe00 xA16=47cf0200 dE16=eecee040 xE16=f17120c0 dA17=7b70162b xA17=fdf03efb dE17=e589b3d0 xE17=ee9e5430
